@@ -7,7 +7,7 @@ can debug the design on it.
 | tool | what it is | status |
 |------|-----------|--------|
 | `openlane1` **(default)** | classic OpenLane, `flow.tcl`, pinned at `ff5509f6` (v1.0.2) | full flow + interactive verified |
-| `openlane2` | OpenLane 2 (`openlane==2.3.10`, Docker image `ghcr.io/efabless/openlane2:2.3.10`) | see self-test badge/runs |
+| `openlane2` | OpenLane 2 (`openlane==2.3.10`, Docker image `ghcr.io/efabless/openlane2:2.3.10`) | full flow verified (0 DRC / LVS, counter example) |
 | `librelane` | LibreLane 3.0.17 (OpenLane 2's successor) | verified |
 
 PDK: `sky130A` by default (cached between runs in `~/.ciel` / volare).
