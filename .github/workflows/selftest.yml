@@ -1,0 +1,33 @@
+# Proves the reusable workflow still works: full RTL-to-GDS of the small example design.
+name: Self-test (example counter)
+
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/**", "examples/**"]
+  workflow_dispatch:
+    inputs:
+      librelane_version:
+        default: "3.0.17"
+
+permissions:
+  contents: write
+
+jobs:
+  counter:
+    uses: ./.github/workflows/librelane.yml
+    with:
+      config: examples/counter/config.json
+      librelane_version: ${{ inputs.librelane_version || '3.0.17' }}
+      commit_results: true
+      artifact_retention_days: 3
+      timeout_minutes: 120
+
+  check:
+    needs: counter
+    runs-on: ubuntu-latest
+    steps:
+      - name: Flow must pass
+        run: |
+          echo "result: ${{ needs.counter.outputs.result }} (run ${{ needs.counter.outputs.run_tag }})"
+          test "${{ needs.counter.outputs.result }}" = passed
