@@ -1,0 +1,1 @@
+netgen -batch source /home/runner/work/openlane-actions/openlane-actions/examples/counter/runs/gha-openlane2-47344037801-1/68-netgen-lvs/lvs_script.lvs

@@ -1,0 +1,5 @@
+`verilator_config
+lint_off -rule DECLFILENAME
+lint_off -rule EOFNEWLINE
+lint_off -rule UNDRIVEN -file "/home/runner/work/openlane-actions/openlane-actions/examples/counter/runs/gha-openlane2-47344037801-1/tmp/635ea34abd5b4ff3b2d7a071cf8cd0d5.bb.v"
+lint_off -rule UNUSEDSIGNAL -file "/home/runner/work/openlane-actions/openlane-actions/examples/counter/runs/gha-openlane2-47344037801-1/tmp/635ea34abd5b4ff3b2d7a071cf8cd0d5.bb.v"
