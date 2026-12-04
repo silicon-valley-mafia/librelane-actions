@@ -1,0 +1,5 @@
+`verilator_config
+lint_off -rule DECLFILENAME
+lint_off -rule EOFNEWLINE
+lint_off -rule UNDRIVEN -file "/home/runner/work/librelane-actions/librelane-actions/examples/counter/runs/gha-47338957140-1/tmp/8faeaa55ee1a414fbb6bbfa3524c026c.bb.v"
+lint_off -rule UNUSEDSIGNAL -file "/home/runner/work/librelane-actions/librelane-actions/examples/counter/runs/gha-47338957140-1/tmp/8faeaa55ee1a414fbb6bbfa3524c026c.bb.v"
