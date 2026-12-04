@@ -1,0 +1,5 @@
+run: https://github.com/silicon-valley-mafia/openlane-actions/actions/runs/47342966416
+config: examples/counter/config.json
+librelane: 3.0.17
+result: passed
+commit: e825c654d188daaf6d4bebb24933be28a37a1890
