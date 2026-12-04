@@ -57,6 +57,12 @@ Every push that changes `design/` runs the flow. You can also start it by hand: 
 
 Outputs: `result` (`passed` / `failed`), `run_tag`.
 
+`passed` means the flow ran to the end, **not** that the design is clean: LibreLane reports some sign-off problems
+(for example negative setup slack at a slow corner) without stopping. Always read `timing__setup__ws`,
+`timing__hold__ws` and the DRC / LVS / antenna counts in the summary or `final/metrics.json`. Example: the self-test
+counter (first run 2026-12-04, run 47338957140) finished with 0 DRC / 0 LVS / 0 antenna errors and hold slack
++0.114 ns, but worst setup slack −0.233 ns at a 10 ns clock.
+
 ## 4. Machine size and cost (GitHub-hosted, standard runners)
 
 | design repo | CPU / RAM / disk | Actions minutes |
