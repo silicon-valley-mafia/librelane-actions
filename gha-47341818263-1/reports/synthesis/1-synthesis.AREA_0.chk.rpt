@@ -1,0 +1,21 @@
+
+60. Executing CHECK pass (checking for obvious problems).
+Checking module counter...
+Warning: Wire counter.\tc is used but has no driver.
+Warning: Wire counter.\q [15] is used but has no driver.
+Warning: Wire counter.\q [14] is used but has no driver.
+Warning: Wire counter.\q [13] is used but has no driver.
+Warning: Wire counter.\q [12] is used but has no driver.
+Warning: Wire counter.\q [11] is used but has no driver.
+Warning: Wire counter.\q [10] is used but has no driver.
+Warning: Wire counter.\q [9] is used but has no driver.
+Warning: Wire counter.\q [8] is used but has no driver.
+Warning: Wire counter.\q [7] is used but has no driver.
+Warning: Wire counter.\q [6] is used but has no driver.
+Warning: Wire counter.\q [5] is used but has no driver.
+Warning: Wire counter.\q [4] is used but has no driver.
+Warning: Wire counter.\q [3] is used but has no driver.
+Warning: Wire counter.\q [2] is used but has no driver.
+Warning: Wire counter.\q [1] is used but has no driver.
+Warning: Wire counter.\q [0] is used but has no driver.
+Found and reported 17 problems.
