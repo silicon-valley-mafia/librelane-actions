@@ -152,6 +152,8 @@ jobs:
           key: ol-pdk-${{ inputs.tool }}-${{ inputs.tool == 'openlane1' && inputs.openlane1_ref || inputs.tool == 'openlane2' && inputs.openlane2_version || inputs.librelane_version }}-${{ inputs.pdk }}-${{ runner.arch }}
 
       - name: Set up ${{ inputs.tool }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: bash .ola/scripts/ol.sh setup
 
       - name: SSH (optional)
