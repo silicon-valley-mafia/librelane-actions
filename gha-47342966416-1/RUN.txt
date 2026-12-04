@@ -1,0 +1,5 @@
+run: https://github.com/silicon-valley-mafia/openlane-actions/actions/runs/47342966416
+tool: openlane2
+design: examples/counter
+result: passed
+commit: e825c654d188daaf6d4bebb24933be28a37a1890
