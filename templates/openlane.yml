@@ -1,0 +1,50 @@
+# Copy to <your design repo>/.github/workflows/openlane.yml
+# Push to design/ = full flow. Actions tab / an agent = flow and/or interactive worker.
+name: OpenLane
+
+on:
+  push:
+    paths: ["design/**", ".github/workflows/openlane.yml"]
+  workflow_dispatch:
+    inputs:
+      tool:
+        type: choice
+        options: [openlane1, openlane2]
+        default: openlane1
+      extra_args:
+        description: "Extra flow arguments (OpenLane 1: flow.tcl flags)"
+        default: ""
+      skip_flow:
+        description: "Interactive worker only, no automatic flow"
+        type: boolean
+        default: false
+      interactive:
+        description: "Keep the runner up as an interactive worker (branch ol-session/<tag>)"
+        type: boolean
+        default: false
+      session_minutes:
+        default: "60"
+      ssh:
+        description: "Also SSH for you (needs an SSH key on your GitHub account)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: openlane-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  flow:
+    uses: silicon-valley-mafia/openlane-actions/.github/workflows/openlane.yml@main
+    with:
+      tool: ${{ inputs.tool || 'openlane1' }}
+      design_dir: design
+      extra_args: ${{ inputs.extra_args || '' }}
+      skip_flow: ${{ inputs.skip_flow || false }}
+      interactive: ${{ inputs.interactive || false }}
+      session_minutes: ${{ fromJSON(inputs.session_minutes || '60') }}
+      ssh: ${{ inputs.ssh || false }}
+      commit_results: true

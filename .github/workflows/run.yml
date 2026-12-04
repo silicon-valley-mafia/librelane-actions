@@ -1,0 +1,44 @@
+# Manual / agent-started run in THIS repo (also the model for templates/openlane.yml).
+name: Run OpenLane (manual or interactive)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tool:
+        type: choice
+        options: [openlane1, openlane2, librelane]
+        default: openlane1
+      design_dir:
+        default: examples/counter_ol1
+      extra_args:
+        default: ""
+      skip_flow:
+        description: "Interactive worker only, no automatic flow"
+        type: boolean
+        default: false
+      interactive:
+        type: boolean
+        default: true
+      session_minutes:
+        default: "60"
+      ssh:
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    uses: ./.github/workflows/openlane.yml
+    with:
+      tool: ${{ inputs.tool }}
+      design_dir: ${{ inputs.design_dir }}
+      extra_args: ${{ inputs.extra_args }}
+      skip_flow: ${{ inputs.skip_flow }}
+      interactive: ${{ inputs.interactive }}
+      session_minutes: ${{ fromJSON(inputs.session_minutes) }}
+      ssh: ${{ inputs.ssh }}
+      tools_ref: ${{ github.sha }}
+      commit_results: true
+      artifact_retention_days: 3

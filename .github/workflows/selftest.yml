@@ -1,33 +1,52 @@
-# Proves the reusable workflow still works: full RTL-to-GDS of the small example design.
-name: Self-test (example counter)
+# Proves the reusable workflows still work: full RTL-to-GDS of the counter with every tool.
+name: Self-test
 
 on:
   push:
     branches: [main]
-    paths: [".github/workflows/**", "examples/**"]
+    paths: [".github/workflows/**", "examples/**", "scripts/**"]
   workflow_dispatch:
-    inputs:
-      librelane_version:
-        default: "3.0.17"
 
 permissions:
   contents: write
 
 jobs:
-  counter:
+  openlane1:
+    uses: ./.github/workflows/openlane.yml
+    with:
+      tool: openlane1
+      design_dir: examples/counter_ol1
+      tools_ref: ${{ github.sha }}
+      commit_results: true
+      artifact_retention_days: 3
+      timeout_minutes: 120
+
+  openlane2:
+    uses: ./.github/workflows/openlane.yml
+    with:
+      tool: openlane2
+      design_dir: examples/counter
+      tools_ref: ${{ github.sha }}
+      commit_results: true
+      artifact_retention_days: 3
+      timeout_minutes: 120
+
+  librelane:
     uses: ./.github/workflows/librelane.yml
     with:
       config: examples/counter/config.json
-      librelane_version: ${{ inputs.librelane_version || '3.0.17' }}
       commit_results: true
       artifact_retention_days: 3
       timeout_minutes: 120
 
   check:
-    needs: counter
+    needs: [openlane1, openlane2, librelane]
+    if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Flow must pass
+      - name: Every flow must pass
         run: |
-          echo "result: ${{ needs.counter.outputs.result }} (run ${{ needs.counter.outputs.run_tag }})"
-          test "${{ needs.counter.outputs.result }}" = passed
+          echo "openlane1: ${{ needs.openlane1.outputs.result }} openlane2: ${{ needs.openlane2.outputs.result }} librelane: ${{ needs.librelane.outputs.result }}"
+          test "${{ needs.openlane1.outputs.result }}" = passed
+          test "${{ needs.openlane2.outputs.result }}" = passed
+          test "${{ needs.librelane.outputs.result }}" = passed
