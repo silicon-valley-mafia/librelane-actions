@@ -1,0 +1,34 @@
+# Copy to <your design repo>/.github/workflows/librelane.yml
+# Runs LibreLane on every push that touches the design, and on demand (Actions tab or an agent via the MCP).
+name: LibreLane
+
+on:
+  push:
+    paths: ["design/**", ".github/workflows/librelane.yml"]
+  workflow_dispatch:
+    inputs:
+      config:
+        description: "Config file"
+        default: design/config.json
+      extra_args:
+        description: "Extra librelane arguments (e.g. --to OpenROAD.Floorplan)"
+        default: ""
+      commit_results:
+        description: "Commit small result files to branch librelane-results"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write   # read is enough if commit_results stays false
+
+concurrency:
+  group: librelane-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  flow:
+    uses: silicon-valley-mafia/librelane-actions/.github/workflows/librelane.yml@main
+    with:
+      config: ${{ inputs.config || 'design/config.json' }}
+      extra_args: ${{ inputs.extra_args || '' }}
+      commit_results: ${{ github.event_name == 'push' || inputs.commit_results }}
