@@ -1,0 +1,15 @@
+WARNING: This output is designed for human readability. For machine-readable output, please use --format.
+3.0.17: Pulling from librelane/librelane
+1da1f92cc7c0: Pulling fs layer
+69899dceef2a: Pulling fs layer
+1da1f92cc7c0: Download complete
+69899dceef2a: Download complete
+69899dceef2a: Pull complete
+1da1f92cc7c0: Pull complete
+Digest: sha256:24640bd645ae992fa22d4a3e18fde10d728763c78fb140184f9975aa6c7d3e5e
+Status: Downloaded newer image for ghcr.io/librelane/librelane:3.0.17
+ghcr.io/librelane/librelane:3.0.17
+[12:54:48] WARNING  DISPLAY environment variable not set. GUI    container.py:53
+                    features will not be available.                             
+[12:54:48] INFO     Running containerized command:              container.py:285
+cannot attach stdin to a TTY-enabled container because stdin is not a terminal

@@ -1,0 +1,5 @@
+run: https://github.com/silicon-valley-mafia/librelane-actions/actions/runs/47338147464
+config: examples/counter/config.json
+librelane: 3.0.17
+result: failed
+commit: 2a718d3527e91360320d12a51fe82898f317048c
