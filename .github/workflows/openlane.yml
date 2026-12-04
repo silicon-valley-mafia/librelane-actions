@@ -41,11 +41,11 @@ on:
         type: string
         default: "3.0.17"
       extra_args:
-        description: "Extra flow arguments (OpenLane 1: flow.tcl flags such as -to floorplan; OpenLane 2: --to ...)"
+        description: "Extra flow arguments (OpenLane 1: flow.tcl flags such as -synth_explore; no -from/-to in OL1, use the interactive worker; OpenLane 2: --to ...)"
         type: string
         default: ""
       run_tag:
-        description: "Run folder name (empty = gha-<run id>-<attempt>)"
+        description: "Run folder name (empty = gha-<tool>-<run id>-<attempt>)"
         type: string
         default: ""
       skip_flow:
@@ -129,7 +129,7 @@ jobs:
           WANT: ${{ inputs.run_tag }}
         run: |
           test -d "$OL_DESIGN_DIR" || { echo "::error::design_dir not found: $OL_DESIGN_DIR"; exit 1; }
-          tag="${WANT:-gha-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}}"
+          tag="${WANT:-gha-${OL_TOOL}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}}"
           case "$tag" in *[!A-Za-z0-9._-]*) echo "::error::run_tag may only use A-Z a-z 0-9 . _ -"; exit 1;; esac
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "OL_TAG=$tag" >> "$GITHUB_ENV"
