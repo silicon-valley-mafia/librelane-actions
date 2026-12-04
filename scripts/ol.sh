@@ -61,6 +61,13 @@ do_setup() {
       "$(cli)" --version | head -3 || true
       docker pull --quiet "$(image)"
       mkdir -p "$PDK_ROOT"
+      # Fetch the PDK here, WITH the job token: the downloader inside the container asks api.github.com without a
+      # token and shared runner IPs hit GitHub's anonymous rate limit (403 "rate limit exceeded", seen 2026-12-04).
+      if [ "$OL_TOOL" = openlane2 ]; then
+        local rev family=${OL_PDK%[A-Z]}
+        rev=$(python3 -c "import openlane, os; print(open(os.path.join(os.path.dirname(openlane.__file__), 'open_pdks_rev')).read().strip())")
+        GITHUB_TOKEN="${GH_TOKEN:-}" volare enable --pdk "$family" --pdk-root "$PDK_ROOT" "$rev"
+      fi
       ;;
     *) echo "::error::unknown tool '$OL_TOOL' (openlane1, openlane2, librelane)"; exit 1 ;;
   esac
