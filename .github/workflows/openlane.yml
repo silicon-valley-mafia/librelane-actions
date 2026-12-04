@@ -1,0 +1,260 @@
+# OpenLane 1 (classic flow.tcl), OpenLane 2, or LibreLane on a GitHub-hosted runner, with an optional
+# INTERACTIVE WORKER: after the flow the runner stays up and runs commands committed to branch
+# ol-session/<run tag> (for AI agents via the custom GitHub MCP), plus optional SSH for the person who started it.
+#
+#   jobs:
+#     flow:
+#       uses: silicon-valley-mafia/openlane-actions/.github/workflows/openlane.yml@main
+#       with:
+#         tool: openlane1          # openlane1 | openlane2 | librelane
+#         design_dir: design       # folder with config.json (OpenLane 1: also config.tcl) + src/
+#
+# The caller sets permissions (contents: write for commit_results or interactive).
+name: OpenLane flow
+
+on:
+  workflow_call:
+    inputs:
+      tool:
+        description: "openlane1 (classic flow.tcl) | openlane2 | librelane"
+        type: string
+        default: openlane1
+      design_dir:
+        description: "Design folder (config + src). OpenLane 1 uses the folder name as the design name"
+        type: string
+        default: design
+      config:
+        description: "OpenLane 2 / LibreLane: config file path (empty = config.json/.yaml in design_dir)"
+        type: string
+        default: ""
+      pdk:
+        type: string
+        default: sky130A
+      openlane1_ref:
+        description: "OpenLane 1 commit/tag (pinned)"
+        type: string
+        default: ff5509f65b17bfa4068d5336495ab1718987ff69
+      openlane2_version:
+        type: string
+        default: "2.3.10"
+      librelane_version:
+        type: string
+        default: "3.0.17"
+      extra_args:
+        description: "Extra flow arguments (OpenLane 1: flow.tcl flags such as -to floorplan; OpenLane 2: --to ...)"
+        type: string
+        default: ""
+      run_tag:
+        description: "Run folder name (empty = gha-<run id>-<attempt>)"
+        type: string
+        default: ""
+      skip_flow:
+        description: "Only start the interactive worker (no automatic flow)"
+        type: boolean
+        default: false
+      interactive:
+        description: "Keep the runner up afterwards as an interactive worker (branch ol-session/<tag>)"
+        type: boolean
+        default: false
+      session_minutes:
+        type: number
+        default: 60
+      command_timeout_s:
+        type: number
+        default: 1800
+      ssh:
+        description: "Also open tmate SSH for the person who started the run (needs an SSH key on their GitHub account)"
+        type: boolean
+        default: false
+      commit_results:
+        description: "Commit the run's small files (<= 5 MB each) to results_branch"
+        type: boolean
+        default: false
+      results_branch:
+        type: string
+        default: openlane-results
+      artifact_retention_days:
+        type: number
+        default: 7
+      timeout_minutes:
+        type: number
+        default: 330
+      runs_on:
+        type: string
+        default: ubuntu-latest
+      tools_ref:
+        description: "Ref of silicon-valley-mafia/openlane-actions to take scripts/ from"
+        type: string
+        default: main
+    outputs:
+      run_tag:
+        value: ${{ jobs.flow.outputs.run_tag }}
+      result:
+        description: "passed / failed / skipped"
+        value: ${{ jobs.flow.outputs.result }}
+
+jobs:
+  flow:
+    name: ${{ inputs.tool }} ${{ inputs.design_dir }}${{ inputs.interactive && ' (interactive)' || '' }}
+    runs-on: ${{ inputs.runs_on }}
+    timeout-minutes: ${{ inputs.timeout_minutes }}
+    outputs:
+      run_tag: ${{ steps.tag.outputs.tag }}
+      result: ${{ steps.run.outputs.result || 'skipped' }}
+    env:
+      OL_TOOL: ${{ inputs.tool }}
+      OL_DESIGN_DIR: ${{ inputs.design_dir }}
+      OL_CONFIG: ${{ inputs.config }}
+      OL_PDK: ${{ inputs.pdk }}
+      OL1_REF: ${{ inputs.openlane1_ref }}
+      OL2_VERSION: ${{ inputs.openlane2_version }}
+      LL_VERSION: ${{ inputs.librelane_version }}
+      OL_EXTRA: ${{ inputs.extra_args }}
+      SESSION_MINUTES: ${{ inputs.session_minutes }}
+      CMD_TIMEOUT: ${{ inputs.command_timeout_s }}
+      PDK_ROOT: /home/runner/.ciel
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools (scripts from openlane-actions)
+        uses: actions/checkout@v4
+        with:
+          repository: silicon-valley-mafia/openlane-actions
+          ref: ${{ inputs.tools_ref }}
+          path: .ola
+
+      - name: Run tag
+        id: tag
+        env:
+          WANT: ${{ inputs.run_tag }}
+        run: |
+          test -d "$OL_DESIGN_DIR" || { echo "::error::design_dir not found: $OL_DESIGN_DIR"; exit 1; }
+          tag="${WANT:-gha-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}}"
+          case "$tag" in *[!A-Za-z0-9._-]*) echo "::error::run_tag may only use A-Z a-z 0-9 . _ -"; exit 1;; esac
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "OL_TAG=$tag" >> "$GITHUB_ENV"
+
+      - name: Free disk space (14 GB runner; image + PDK need room)
+        run: |
+          df -h / | tail -1
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost || true
+          sudo docker image prune -af >/dev/null 2>&1 || true
+          df -h / | tail -1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache PDK
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/.ciel
+          key: ol-pdk-${{ inputs.tool }}-${{ inputs.tool == 'openlane1' && inputs.openlane1_ref || inputs.tool == 'openlane2' && inputs.openlane2_version || inputs.librelane_version }}-${{ inputs.pdk }}-${{ runner.arch }}
+
+      - name: Set up ${{ inputs.tool }}
+        run: bash .ola/scripts/ol.sh setup
+
+      - name: SSH (optional)
+        if: inputs.interactive && inputs.ssh
+        run: bash .ola/scripts/ol.sh ssh
+
+      - name: Run the flow
+        id: run
+        if: ${{ !inputs.skip_flow }}
+        run: |
+          set +e
+          bash .ola/scripts/ol.sh flow 2>&1 | tee ol-console.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" = 0 ]; then echo "result=passed" >> "$GITHUB_OUTPUT"; else echo "result=failed" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Summary (metrics)
+        if: always() && steps.run.outcome != 'skipped' && steps.tag.outputs.tag != ''
+        env:
+          RUN_DIR: ${{ inputs.design_dir }}/runs/${{ steps.tag.outputs.tag }}
+          RESULT: ${{ steps.run.outputs.result || 'not run' }}
+        run: |
+          python3 - <<'PY'
+          import csv, json, os, pathlib
+          run = pathlib.Path(os.environ["RUN_DIR"])
+          out = [f"## {os.environ['OL_TOOL']}: {os.environ['RESULT']}",
+                 f"design `{os.environ['OL_DESIGN_DIR']}` · run folder `{run}`", ""]
+          data = {}
+          if (run / "final" / "metrics.json").is_file():
+              data = json.loads((run / "final" / "metrics.json").read_text())
+          elif (run / "reports" / "metrics.csv").is_file():
+              rows = list(csv.DictReader(open(run / "reports" / "metrics.csv")))
+              data = rows[-1] if rows else {}
+          keys = ["design__instance__count", "design__die__area", "timing__setup__ws", "timing__hold__ws", "power__total",
+                  "route__drc_errors", "magic__drc_error__count", "klayout__drc_error__count", "design__lvs_error__count",
+                  "antenna__violating__nets",
+                  # OpenLane 1 metrics.csv names
+                  "cell_count", "DIEAREA_mm^2", "wns", "tns", "spef_wns", "spef_tns", "power_typical_internal_uW",
+                  "Magic_violations", "klayout_violations", "lvs_total_errors", "pin_antenna_violations",
+                  "net_antenna_violations", "tritonRoute_violations", "CoreArea_um^2", "TotalCells"]
+          rows = [(k, data[k]) for k in keys if k in data]
+          if rows:
+              out += ["| metric | value |", "|---|---|"] + [f"| `{k}` | {v} |" for k, v in rows]
+              out += ["", f"{len(data)} metrics in total (artifact: `final/metrics.json` or `reports/metrics.csv`)."]
+              out += ["", "**passed = the flow completed.** Check slack and DRC / LVS / antenna counts above."]
+          else:
+              out.append("No metrics file (the flow stopped early): see `ol-console.log` / `logs/` in the artifact.")
+          open(os.environ["GITHUB_STEP_SUMMARY"], "a").write("\n".join(out) + "\n")
+          print("\n".join(out))
+          PY
+
+      - name: Interactive worker (branch ol-session/${{ steps.tag.outputs.tag }})
+        if: always() && inputs.interactive && steps.tag.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .ola/scripts/ol.sh session
+
+      - name: Upload run folder
+        if: always() && steps.tag.outputs.tag != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.tool }}-${{ steps.tag.outputs.tag }}
+          path: |
+            ${{ inputs.design_dir }}/runs/${{ steps.tag.outputs.tag }}
+            ol-console.log
+          retention-days: ${{ inputs.artifact_retention_days }}
+          if-no-files-found: warn
+
+      - name: Commit small result files to ${{ inputs.results_branch }}
+        if: always() && inputs.commit_results && steps.tag.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BR: ${{ inputs.results_branch }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          RUN_DIR: ${{ inputs.design_dir }}/runs/${{ steps.tag.outputs.tag }}
+          RESULT: ${{ steps.run.outputs.result || 'not run' }}
+        run: |
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$url" "$BR" >/dev/null 2>&1; then
+            git clone --quiet --depth 1 --branch "$BR" "$url" /tmp/results
+          else
+            mkdir -p /tmp/results && git -C /tmp/results init --quiet -b "$BR" && git -C /tmp/results remote add origin "$url"
+          fi
+          mkdir -p "/tmp/results/$TAG"
+          if [ -d "$RUN_DIR" ]; then rsync -a --max-size=5m --exclude 'tmp/' "$RUN_DIR/" "/tmp/results/$TAG/"; fi
+          cp ol-console.log "/tmp/results/$TAG/" 2>/dev/null || true
+          printf 'run: %s/%s/actions/runs/%s\ntool: %s\ndesign: %s\nresult: %s\ncommit: %s\n' \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$OL_TOOL" "$OL_DESIGN_DIR" "$RESULT" "$GITHUB_SHA" \
+            > "/tmp/results/$TAG/RUN.txt"
+          cd /tmp/results
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit --quiet -m "$OL_TOOL results $TAG ($RESULT)" || { echo "nothing to commit"; exit 0; }
+          for i in 1 2 3; do
+            git push --quiet origin "HEAD:$BR" && break
+            git pull --quiet --rebase origin "$BR" || true
+          done
+          echo "Results: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$BR/$TAG" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail when the flow failed
+        if: steps.run.outputs.result == 'failed'
+        run: |
+          echo "::error::flow exited with code ${{ steps.run.outputs.rc }} - see the summary and the artifact"
+          exit 1
