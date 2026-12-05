@@ -1,8 +1,9 @@
 # Interactive worker (OpenLane)
 
 > The generic successor is [interactive-runner](https://github.com/silicon-valley-mafia/interactive-runner)
-> (protocol `irun/<session>`, more features). This page documents the OpenLane-specific worker in this repo,
-> which stays until the OpenLane profile is built.
+> (protocol `irun/<session>`, more features). **Its OpenLane 1 profile is built (2026-12-05): use
+> `profile: openlane1` there for interactive work** (interactive-runner `docs/OPENLANE.md`). This page documents
+> the older OpenLane-specific worker in this repo; it still works but is superseded.
 
 Start a run with `interactive: true` (optionally `skip_flow: true`). The job then watches branch
 **`ol-session/<tag>`**:
